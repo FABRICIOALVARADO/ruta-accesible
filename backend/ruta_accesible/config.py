@@ -24,6 +24,12 @@ def read_env() -> dict[str, str]:
 
 @dataclass(frozen=True)
 class Settings:
+    motor: str = "sqlserver"
+    servidor: str = r"localhost\SQLEXPRESS"
+    base_sql: str = "RutaAccesible"
+    usuario_sql: str = field(default="", repr=False)
+    clave_sql: str = field(default="", repr=False)
+    confiar_certificado: bool = True
     database: Path = ROOT / "data" / "ruta-accesible-fastapi.db"
     legacy_database: Path | None = ROOT / "data" / "ruta-accesible.db"
     frontend: Path = ROOT / "frontend" / "dist" / "ruta-accesible" / "browser"
@@ -38,7 +44,14 @@ class Settings:
     def from_env(cls) -> "Settings":
         env = read_env()
         legacy = env.get("LEGACY_DATABASE_PATH", "data/ruta-accesible.db")
+        motor = env.get("DATABASE_ENGINE", "sqlserver").lower()
+        if motor not in ("sqlserver", "sqlite"):
+            raise ValueError("DATABASE_ENGINE debe ser sqlserver o sqlite.")
         return cls(
+            motor=motor, servidor=env.get("SQLSERVER_SERVIDOR", r"localhost\SQLEXPRESS"),
+            base_sql=env.get("SQLSERVER_BASE", "RutaAccesible"),
+            usuario_sql=env.get("SQLSERVER_USUARIO", ""), clave_sql=env.get("SQLSERVER_CLAVE", ""),
+            confiar_certificado=env.get("SQLSERVER_CONFIAR_CERTIFICADO", "1") == "1",
             database=ROOT / env.get("FASTAPI_DATABASE_PATH", "data/ruta-accesible-fastapi.db"),
             legacy_database=ROOT / legacy if legacy else None,
             maps_key=env.get("GOOGLE_MAPS_API_KEY", "").strip(),

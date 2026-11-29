@@ -5,14 +5,15 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from backend.ruta_accesible.config import ROOT, Settings
+from backend.ruta_accesible.config import ROOT
+from backend.tests.configuracion import ajustes_prueba
 from backend.ruta_accesible.main import create_app
 
 
 class MobilityApiTest(unittest.TestCase):
     def test_barrier_moderation_changes_the_map_and_comparison(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "data") as folder, ExitStack() as stack:
-            app = create_app(Settings(
+            app = create_app(ajustes_prueba(
                 database=Path(folder) / "mapa.db", legacy_database=None,
                 admin_email="admin@example.test", admin_password="PruebaAdminMapa123!",
             ))
@@ -58,7 +59,7 @@ class MobilityApiTest(unittest.TestCase):
 
     def test_requires_real_and_complete_surveys_for_a_verified_route(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "data") as folder:
-            app = create_app(Settings(database=Path(folder)/"survey.db", legacy_database=None,
+            app = create_app(ajustes_prueba(database=Path(folder)/"survey.db", legacy_database=None,
                                       admin_email="admin@example.test", admin_password="PruebaAdminMapa123!"))
             with TestClient(app) as client:
                 self.assertEqual(client.post("/api/auth/login", json={"email":"admin@example.test","password":"PruebaAdminMapa123!"}).status_code, 200)

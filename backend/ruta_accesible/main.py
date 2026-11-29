@@ -6,6 +6,8 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from .controllers.cuentas import Attempts, router as auth
 from .config import Settings
+from .controllers.recorridos import router as recorridos
+from .services.recorridos import RecorridoNoDisponible
 from .database import initialize
 from .controllers.mapa import admin as map_admin, router as map_routes
 from .controllers.directorio import admin, personal, public
@@ -26,6 +28,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.attempts = Attempts()
+
+    @app.exception_handler(RecorridoNoDisponible)
+    async def recorrido_ausente(request: Request, error: RecorridoNoDisponible):
+        return JSONResponse({"detail": "El recorrido no está disponible."}, status_code=404)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_input(request: Request, error: RequestValidationError):
@@ -50,7 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers["Cache-Control"] = "no-store"
         return response
 
-    for router in (auth, public, personal, admin, map_routes, map_admin):
+    for router in (auth, public, personal, recorridos, admin, map_routes, map_admin):
         app.include_router(router, prefix="/api")
 
     @app.get("/{path:path}", include_in_schema=False)

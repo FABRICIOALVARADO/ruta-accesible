@@ -1,10 +1,10 @@
 import secrets
-import sqlite3
 import time
 from threading import Lock
 
 from fastapi import APIRouter, HTTPException, Request, Response
 
+from ..repositories.conexion import Conexion, ErroresIntegridad, insertar_id
 from ..dependencies import Database, Member, OptionalUser
 from ..schemas.directorio import Credentials, Profile, Registration
 from ..security import COOKIE_NAME, SESSION_SECONDS, hash_password, public_user, token_hash, verify_password
@@ -30,7 +30,7 @@ class Attempts:
             self.entries[key] = (count + 1, expiry)
 
 
-def start_session(request: Request, response: Response, db: sqlite3.Connection, user_id: int) -> None:
+def start_session(request: Request, response: Response, db: Conexion, user_id: int) -> None:
     token = secrets.token_urlsafe(32)
     now = int(time.time())
     previous = request.cookies.get(COOKIE_NAME)
@@ -55,11 +55,10 @@ def register(payload: Registration, request: Request, response: Response, db: Da
     request.app.state.attempts.check(request, "register")
     try:
         with db:
-            new_id = db.execute(
-                "INSERT INTO users(name, email, password_hash) VALUES (?, ?, ?)",
-                (payload.name, payload.email, hash_password(payload.password)),
-            ).lastrowid
-    except sqlite3.IntegrityError as error:
+            new_id = insertar_id(db, "users", {
+                "name": payload.name, "email": payload.email, "password_hash": hash_password(payload.password),
+            })
+    except ErroresIntegridad as error:
         raise HTTPException(409, "Ya existe una cuenta con este correo.") from error
     start_session(request, response, db, new_id)
     return {"user": public_user(db.execute("SELECT * FROM users WHERE id=?", (new_id,)).fetchone())}

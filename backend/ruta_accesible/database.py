@@ -3,11 +3,15 @@ import sqlite3
 import unicodedata
 from contextlib import closing
 from pathlib import Path
+from dataclasses import replace
+from tempfile import TemporaryDirectory
 
 from .catalogs import CATALOGS, DEMO_PLACES
 from .config import Settings
 from .pilot_data import seed_pilot
 from .security import hash_password
+from .repositories.conexion import Conexion, bloquear_escritura, conectar_sql, insertar_id
+from .repositories.sqlserver import abrir_base, crear_tablas, copiar_sqlite
 
 SCHEMA = Path(__file__).with_name("schema.sql")
 MOBILITY_SCHEMA = Path(__file__).with_name("mobility_schema.sql")
@@ -25,21 +29,21 @@ def connect(path: Path) -> sqlite3.Connection:
     return connection
 
 
-def seed_catalogs(db: sqlite3.Connection) -> None:
+def seed_catalogs(db: Conexion) -> None:
     for table, options in CATALOGS.items():
-        db.executemany(f"INSERT OR IGNORE INTO {table}(id, name) VALUES (?, ?)", options.items())
+        existentes = {fila["id"] for fila in db.execute(f"SELECT id FROM {table}")}
+        nuevos = [(clave, nombre) for clave, nombre in options.items() if clave not in existentes]
+        db.executemany(f"INSERT INTO {table}(id, name) VALUES (?, ?)", nuevos)
 
 
-def seed_places(db: sqlite3.Connection) -> None:
+def seed_places(db: Conexion) -> None:
     for *values, facilities in DEMO_PLACES:
-        place_id = db.execute(
-            "INSERT INTO places(name, category_id, district_id, address, description, lat, lng, image) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", values
-        ).lastrowid
+        columnas = ("name", "category_id", "district_id", "address", "description", "lat", "lng", "image")
+        place_id = insertar_id(db, "places", dict(zip(columnas, values)))
         assign_facilities(db, place_id, facilities)
 
 
-def assign_facilities(db: sqlite3.Connection, place_id: int, facilities) -> None:
+def assign_facilities(db: Conexion, place_id: int, facilities) -> None:
     db.executemany(
         "INSERT INTO place_facilities(place_id, facility_id) VALUES (?, ?)",
         ((place_id, facility) for facility in facilities),
@@ -91,7 +95,37 @@ def import_legacy(db: sqlite3.Connection, source: Path) -> None:
             )
 
 
+def conectar(settings: Settings) -> Conexion:
+    return conectar_sql(settings) if settings.motor == "sqlserver" else connect(settings.database)
+
+
+def administrador_inicial(db: Conexion, settings: Settings) -> None:
+    if settings.admin_email or settings.admin_password:
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", settings.admin_email) or len(settings.admin_password) < 12:
+            raise ValueError("Configura ADMIN_EMAIL y ADMIN_PASSWORD (al menos 12 caracteres).")
+        if db.execute("SELECT 1 FROM users WHERE email=?", (settings.admin_email,)).fetchone() is None:
+            db.execute(
+                "INSERT INTO users(name, email, password_hash, role) VALUES (?, ?, ?, 'admin')",
+                ("Administrador", settings.admin_email, hash_password(settings.admin_password)),
+            )
+
+
 def initialize(settings: Settings) -> None:
+    if settings.motor == "sqlserver":
+        with closing(abrir_base(settings)) as db, db:
+            bloquear_escritura(db, "inicio-ruta-accesible")
+            crear_tablas(db)
+            if not db.execute("SELECT 1 AS existe FROM metadata WHERE [key]='initialized'").fetchone():
+                if settings.database.is_file():
+                    copiar_sqlite(db, settings.database)
+                elif settings.legacy_database and settings.legacy_database.is_file():
+                    with TemporaryDirectory() as carpeta:
+                        copia = Path(carpeta) / "importacion.db"
+                        initialize(replace(settings, motor="sqlite", database=copia, admin_email="", admin_password=""))
+                        copiar_sqlite(db, copia)
+            cargar_datos(db, settings)
+        return
+
     path, legacy = settings.database, settings.legacy_database
     if legacy and path.resolve() == legacy.resolve():
         raise ValueError("La base nueva debe tener un archivo distinto a la base de la versión Node.")
@@ -101,22 +135,19 @@ def initialize(settings: Settings) -> None:
         db.executescript(SCHEMA.read_text(encoding="utf-8"))
         db.executescript(MOBILITY_SCHEMA.read_text(encoding="utf-8"))
         with db:
-            db.execute("BEGIN IMMEDIATE")
-            seed_catalogs(db)
-            if db.execute("SELECT 1 FROM metadata WHERE key='initialized'").fetchone() is None:
-                if legacy and legacy.is_file():
-                    import_legacy(db, legacy)
-                    source = "legacy"
-                else:
-                    seed_places(db)
-                    source = "demo"
-                db.execute("INSERT INTO metadata VALUES ('initialized', ?)", (source,))
-            seed_pilot(db)
-            if settings.admin_email or settings.admin_password:
-                if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", settings.admin_email) or len(settings.admin_password) < 12:
-                    raise ValueError("Configura ADMIN_EMAIL y ADMIN_PASSWORD (al menos 12 caracteres).")
-                if db.execute("SELECT 1 FROM users WHERE email=?", (settings.admin_email,)).fetchone() is None:
-                    db.execute(
-                        "INSERT INTO users(name, email, password_hash, role) VALUES (?, ?, ?, 'admin')",
-                        ("Administrador", settings.admin_email, hash_password(settings.admin_password)),
-                    )
+            bloquear_escritura(db, "inicio-ruta-accesible")
+            cargar_datos(db, settings)
+
+
+def cargar_datos(db: Conexion, settings: Settings) -> None:
+    seed_catalogs(db)
+    if not db.execute("SELECT 1 AS existe FROM metadata WHERE [key]='initialized'").fetchone():
+        if settings.motor == "sqlite" and settings.legacy_database and settings.legacy_database.is_file():
+            import_legacy(db, settings.legacy_database)
+            fuente = "legacy"
+        else:
+            seed_places(db)
+            fuente = "demo"
+        db.execute("INSERT INTO metadata ([key], value) VALUES ('initialized', ?)", (fuente,))
+    seed_pilot(db)
+    administrador_inicial(db, settings)

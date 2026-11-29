@@ -23,6 +23,8 @@ export default defineConfig({
     timeout: 30000,
     reuseExistingServer: false,
     env: {
+      DATABASE_ENGINE: process.env.RUTA_E2E_ENGINE || 'sqlite',
+      SQLSERVER_BASE: 'RutaPruebaNavegador',
       FASTAPI_DATABASE_PATH: join(data,'prueba.db'),
       LEGACY_DATABASE_PATH: '',
       ADMIN_EMAIL: 'administrador@example.test',

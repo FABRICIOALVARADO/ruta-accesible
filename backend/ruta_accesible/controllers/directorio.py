@@ -4,10 +4,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 
+from ..repositories.conexion import SQLServer, ahora_utc, bloquear_escritura, guardar_unico, insertar_id
 from ..catalogs import CATALOGS
 from ..dependencies import Admin, Database, Member, OptionalUser
 from ..services.red import attach_report
-from ..schemas.directorio import PlaceInput, ReportInput, ReportStatusInput, ReviewInput, SavedRouteInput
+from ..schemas.directorio import PlaceInput, ReportInput, ReportStatusInput, ReviewInput
 from ..repositories.lugares import check_catalog, get_place, list_places, save_place
 
 public = APIRouter(tags=["Directorio"])
@@ -17,13 +18,17 @@ admin = APIRouter(prefix="/admin", tags=["Administración"])
 REPORT_QUERY = """
 SELECT r.*, e.status_id, p.name AS place_name, u.name AS author
 FROM reports r JOIN users u ON u.id=r.user_id
-JOIN report_events e ON e.id=(SELECT id FROM report_events WHERE report_id=r.id ORDER BY id DESC LIMIT 1)
+JOIN report_events e ON e.id=(SELECT MAX(id) FROM report_events WHERE report_id=r.id)
 LEFT JOIN places p ON p.id=r.place_id
 """
 
 
 @public.get("/health")
 def health(db: Database):
+    if isinstance(db, SQLServer):
+        version = db.execute("SELECT CAST(SERVERPROPERTY('ProductMajorVersion') AS int) AS version, DB_NAME() AS nombre").fetchone()
+        return {"status": "ok", "backend": "FastAPI", "database": "SQL Server 2022" if version["version"] == 16 else "SQL Server",
+                "version_principal": version["version"], "base": version["nombre"]}
     db.execute("SELECT 1 FROM metadata").fetchone()
     return {"status": "ok", "backend": "FastAPI", "database": "SQLite"}
 
@@ -68,12 +73,8 @@ def place_detail(place_id: int, db: Database, user: OptionalUser):
 def review(place_id: int, payload: ReviewInput, user: Member, db: Database):
     get_place(db, place_id)
     with db:
-        db.execute(
-            "INSERT INTO reviews(user_id, place_id, rating, comment) VALUES (?, ?, ?, ?) "
-            "ON CONFLICT(user_id, place_id) DO UPDATE SET rating=excluded.rating,comment=excluded.comment,"
-            "created_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
-            (user["id"], place_id, payload.rating, payload.comment),
-        )
+        guardar_unico(db, "reviews", {"user_id": user["id"], "place_id": place_id},
+                      {"rating": payload.rating, "comment": payload.comment, "created_at": ahora_utc()})
 
 
 @public.delete("/places/{place_id}/review", status_code=204)
@@ -96,7 +97,7 @@ def favorites(user: Member, db: Database):
 def add_favorite(place_id: int, user: Member, db: Database):
     get_place(db, place_id)
     with db:
-        db.execute("INSERT OR IGNORE INTO favorites VALUES (?, ?)", (user["id"], place_id))
+        guardar_unico(db, "favorites", {"user_id": user["id"], "place_id": place_id}, {})
 
 
 @personal.delete("/favorites/{place_id}", status_code=204)
@@ -116,10 +117,10 @@ def create_report(payload: ReportInput, user: Member, db: Database):
     if payload.place_id:
         get_place(db, payload.place_id)
     with db:
-        report_id = db.execute(
-            "INSERT INTO reports(user_id, place_id, location, type_id, title, description) VALUES (?, ?, ?, ?, ?, ?)",
-            (user["id"], payload.place_id, payload.location, payload.type_id, payload.title, payload.description),
-        ).lastrowid
+        report_id = insertar_id(db, "reports", {
+            "user_id": user["id"], "place_id": payload.place_id, "location": payload.location,
+            "type_id": payload.type_id, "title": payload.title, "description": payload.description,
+        })
         db.execute("INSERT INTO report_events(report_id, status_id, actor_id) VALUES (?, 'pending', ?)", (report_id, user["id"]))
         if payload.lat is not None and payload.lng is not None:
             attach_report(db, report_id, payload.lat, payload.lng)
@@ -134,30 +135,6 @@ def history(report_id: int, user: Member, db: Database):
     return [dict(row) for row in db.execute(
         "SELECT e.status_id, e.changed_at FROM report_events e WHERE e.report_id=? ORDER BY e.id", (report_id,),
     )]
-
-
-@personal.get("/routes")
-def saved_routes(user: Member, db: Database):
-    return [dict(row) for row in db.execute("SELECT * FROM saved_routes WHERE user_id=? ORDER BY id DESC", (user["id"],))]
-
-
-@personal.post("/routes", status_code=201)
-def save_route(payload: SavedRouteInput, user: Member, db: Database):
-    check_catalog("travel_modes", [payload.mode_id])
-    with db:
-        route_id = db.execute(
-            "INSERT INTO saved_routes(user_id,name,origin,destination,mode_id) VALUES (?, ?, ?, ?, ?)",
-            (user["id"], payload.name, payload.origin, payload.destination, payload.mode_id),
-        ).lastrowid
-    return dict(db.execute("SELECT * FROM saved_routes WHERE id=?", (route_id,)).fetchone())
-
-
-@personal.delete("/routes/{route_id}", status_code=204)
-def delete_route(route_id: int, user: Member, db: Database):
-    with db:
-        changed = db.execute("DELETE FROM saved_routes WHERE id=? AND user_id=?", (route_id, user["id"])).rowcount
-        if not changed:
-            raise HTTPException(404, "El recorrido no está disponible.")
 
 
 @admin.get("/places")
@@ -180,8 +157,8 @@ def archive(place_id: int, user: Admin, db: Database):
     get_place(db, place_id, include_archived=True)
     with db:
         db.execute(
-            "UPDATE places SET archived_at=COALESCE(archived_at,strftime('%Y-%m-%dT%H:%M:%fZ','now')) WHERE id=?",
-            (place_id,),
+            "UPDATE places SET archived_at=COALESCE(archived_at,?) WHERE id=?",
+            (ahora_utc(), place_id),
         )
 
 
@@ -201,7 +178,7 @@ def admin_reports(user: Admin, db: Database):
 def change_report(report_id: int, payload: ReportStatusInput, user: Admin, db: Database):
     transitions = {"pending": {"reviewing"}, "reviewing": {"resolved"}, "resolved": {"reviewing"}}
     with db:
-        db.execute("BEGIN IMMEDIATE")
+        bloquear_escritura(db, f"reporte:{report_id}")
         row = db.execute(REPORT_QUERY + " WHERE r.id=?", (report_id,)).fetchone()
         if row is None:
             raise HTTPException(404, "El reporte no existe.")

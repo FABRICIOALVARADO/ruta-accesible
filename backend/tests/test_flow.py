@@ -6,7 +6,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from backend.ruta_accesible.config import ROOT, Settings
+from backend.ruta_accesible.config import ROOT
+from backend.tests.configuracion import ajustes_prueba
 from backend.ruta_accesible.main import create_app
 
 
@@ -15,7 +16,7 @@ class FlowTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=ROOT / "data") as directory, ExitStack() as stack:
             path = Path(directory)
             (path / "index.html").write_text("<h1>Ruta Accesible</h1>", encoding="utf-8")
-            settings = Settings(
+            settings = ajustes_prueba(
                 database=path / "prueba.db", legacy_database=None, frontend=path,
                 admin_email="admin@example.test", admin_password="PruebaLocal123!",
             )
@@ -62,6 +63,18 @@ class FlowTest(unittest.TestCase):
             self.assertEqual(stranger.post("/api/auth/register", json=account | {"email": "otra@example.test"}).status_code, 201)
             self.assertEqual(stranger.get(f"/api/me/reports/{report_id}/history").status_code, 404)
             self.assertEqual(stranger.delete(f"/api/me/routes/{route.json()['id']}").status_code, 404)
+
+            ruta_url = f"/api/me/routes/{route.json()['id']}"
+            cambio = {"name": "Visita revisada", "origin": "El Tambo", "destination": "Plaza Huamanmarca", "mode_id": "walking"}
+            self.assertEqual(stranger.put(ruta_url, json=cambio).status_code, 404)
+            self.assertEqual(member.put(ruta_url, json=cambio | {"destination": "El Tambo"}).status_code, 422)
+            self.assertEqual(member.put(ruta_url, json=cambio).json()["name"], "Visita revisada")
+            self.assertEqual(member.get("/api/me/routes").json()[0]["destination"], "Plaza Huamanmarca")
+            self.assertEqual(member.delete(ruta_url).status_code, 204)
+            self.assertEqual(member.get("/api/me/routes").json(), [])
+            if os.getenv("RUTA_PRUEBAS_SQLSERVER") == "1":
+                salud = member.get("/api/health").json()
+                self.assertEqual((salud["database"], salud["version_principal"]), ("SQL Server 2022", 16))
 
             self.assertEqual(administrator.post("/api/auth/login", json={
                 "email": "admin@example.test", "password": "PruebaLocal123!",

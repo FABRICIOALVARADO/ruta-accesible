@@ -33,18 +33,24 @@ def prepare() -> str:
         options = []
         wheels = ROOT / "paquetes-windows"
         if wheels.is_dir() and os.name == "nt" and sys.version_info[:2] == (3, 13):
-            options = ["--no-index", "--find-links", str(wheels)]
+            options = ["--find-links", str(wheels)]
+            if any(wheels.glob("pyodbc-*.whl")):
+                options.insert(0, "--no-index")
         run(str(python), "-m", "pip", "install", "--disable-pip-version-check", *options, "-r", str(requirements))
         stamp.write_text(digest, encoding="utf-8")
 
     frontend = ROOT / "frontend"
-    if not (Settings.from_env().frontend / "index.html").is_file():
+    index = Settings.from_env().frontend / "index.html"
+    entradas = [p for base in ("src", "static") for p in (frontend / base).rglob("*") if p.is_file()]
+    entradas += [p for nombre in ("angular.json", "package.json", "tsconfig.json") if (p := frontend / nombre).is_file()]
+    if not index.is_file() or any(p.stat().st_mtime > index.stat().st_mtime + 1 for p in entradas):
         npm = shutil.which("npm.cmd" if os.name == "nt" else "npm")
         if not npm:
             raise RuntimeError("Instala Node.js 24.15 o superior de la serie 24 para compilar Angular.")
         print("Compilando Angular…", flush=True)
         install = "ci" if (frontend / "package-lock.json").is_file() else "install"
-        run(npm, install, "--no-audit", "--no-fund", cwd=frontend)
+        if not (frontend / "node_modules" / "@angular" / "cli").is_dir():
+            run(npm, install, "--no-audit", "--no-fund", cwd=frontend)
         run(npm, "run", "build", cwd=frontend)
     return str(python)
 

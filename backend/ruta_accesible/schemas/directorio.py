@@ -61,19 +61,6 @@ class ReportStatusInput(Input):
     status_id: Literal["reviewing", "resolved"]
 
 
-class SavedRouteInput(Input):
-    name: Title
-    origin: Address
-    destination: Address
-    mode_id: CatalogId
-
-    @model_validator(mode="after")
-    def different_points(self):
-        if self.origin.casefold() == self.destination.casefold():
-            raise ValueError("El origen y el destino deben ser diferentes.")
-        return self
-
-
 class PlaceInput(Input):
     name: Title
     category_id: CatalogId

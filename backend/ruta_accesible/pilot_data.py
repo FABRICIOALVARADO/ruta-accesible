@@ -1,4 +1,5 @@
-from sqlite3 import Connection
+from contextlib import nullcontext
+from .repositories.conexion import Conexion, SQLServer, conservar_ids
 
 # Coordenadas aproximadas y condiciones ficticias para demostrar el algoritmo.
 # Esta red no describe las veredas reales de Huancayo.
@@ -24,12 +25,15 @@ SEGMENTS = [
 ]
 
 
-def seed_pilot(db: Connection) -> None:
-    if db.execute("SELECT 1 FROM metadata WHERE key='pilot-v1'").fetchone():
+def seed_pilot(db: Conexion) -> None:
+    if db.execute("SELECT 1 FROM metadata WHERE [key]='pilot-v1'").fetchone():
         return
-    db.executemany("INSERT INTO map_junctions(id,name,lat,lng) VALUES (?,?,?,?)", NODES)
-    for identifier, name, start, end, stairs, crossing, surface, slope, width in SEGMENTS:
-        db.execute("INSERT INTO map_segments VALUES (?,?,?,?,1)", (identifier, name, start, end))
+    with conservar_ids(db, "map_junctions", True) if isinstance(db, SQLServer) else nullcontext():
+        db.executemany("INSERT INTO map_junctions(id,name,lat,lng) VALUES (?,?,?,?)", NODES)
+    with conservar_ids(db, "map_segments", True) if isinstance(db, SQLServer) else nullcontext():
+        db.executemany("INSERT INTO map_segments(id,name,start_id,end_id,is_demo) VALUES (?,?,?,?,1)",
+                       (fila[:4] for fila in SEGMENTS))
+    for identifier, _, _, _, stairs, crossing, surface, slope, width in SEGMENTS:
         db.execute(
             "INSERT INTO segment_checks(segment_id,stairs,crossing,surface,slope_percent,width_cm,notes) "
             "VALUES (?,?,?,?,?,?,?)",
