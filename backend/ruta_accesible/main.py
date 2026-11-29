@@ -4,11 +4,11 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
-from .auth import Attempts, router as auth
+from .controllers.cuentas import Attempts, router as auth
 from .config import Settings
 from .database import initialize
-from .mobility import admin as map_admin, router as map_routes
-from .routes import admin, personal, public
+from .controllers.mapa import admin as map_admin, router as map_routes
+from .controllers.directorio import admin, personal, public
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

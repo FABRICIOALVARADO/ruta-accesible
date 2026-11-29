@@ -4,11 +4,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 
-from .catalogs import CATALOGS
-from .dependencies import Admin, Database, Member, OptionalUser
-from .mobility import attach_report
-from .models import PlaceInput, ReportInput, ReportStatusInput, ReviewInput, SavedRouteInput
-from .places import check_catalog, get_place, list_places, save_place
+from ..catalogs import CATALOGS
+from ..dependencies import Admin, Database, Member, OptionalUser
+from ..services.red import attach_report
+from ..schemas.directorio import PlaceInput, ReportInput, ReportStatusInput, ReviewInput, SavedRouteInput
+from ..repositories.lugares import check_catalog, get_place, list_places, save_place
 
 public = APIRouter(tags=["Directorio"])
 personal = APIRouter(prefix="/me", tags=["Actividad personal"])

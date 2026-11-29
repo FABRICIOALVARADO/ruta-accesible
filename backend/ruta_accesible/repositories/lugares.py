@@ -3,9 +3,9 @@ from sqlite3 import Connection, Row
 
 from fastapi import HTTPException
 
-from .catalogs import CATALOGS
-from .database import assign_facilities, fold
-from .models import PlaceInput
+from ..catalogs import CATALOGS
+from ..database import assign_facilities, fold
+from ..schemas.directorio import PlaceInput
 
 PLACE_QUERY = """
 SELECT p.*, c.name AS category, d.name AS district,

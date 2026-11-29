@@ -2,7 +2,7 @@ import unittest
 from dataclasses import replace
 
 from backend.ruta_accesible.pilot_data import NODES, SEGMENTS
-from backend.ruta_accesible.routing import Preferences, Segment, compare, nearest_node
+from backend.ruta_accesible.services.enrutamiento import Preferences, Segment, compare, nearest_node
 
 
 class RoutingTest(unittest.TestCase):

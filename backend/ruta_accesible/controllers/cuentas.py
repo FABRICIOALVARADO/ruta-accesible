@@ -5,9 +5,9 @@ from threading import Lock
 
 from fastapi import APIRouter, HTTPException, Request, Response
 
-from .dependencies import Database, Member, OptionalUser
-from .models import Credentials, Profile, Registration
-from .security import COOKIE_NAME, SESSION_SECONDS, hash_password, public_user, token_hash, verify_password
+from ..dependencies import Database, Member, OptionalUser
+from ..schemas.directorio import Credentials, Profile, Registration
+from ..security import COOKIE_NAME, SESSION_SECONDS, hash_password, public_user, token_hash, verify_password
 
 router = APIRouter(prefix="/auth", tags=["Cuenta"])
 # Hace comparable el tiempo de comprobación para correos existentes e inexistentes.
