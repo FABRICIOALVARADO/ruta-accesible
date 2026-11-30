@@ -47,6 +47,7 @@ export class Api {
   history(id: number) { return this.get<ReportEvent[]>('/me/reports/' + id + '/history'); }
   myTrips() { return this.get<SavedTrip[]>('/me/routes'); }
   saveTrip(values: TripInput) { return this.send<SavedTrip>('POST', '/me/routes', values); }
+  updateTrip(id: number, values: TripInput) { return this.send<SavedTrip>('PUT', '/me/routes/' + id, values); }
   removeTrip(id: number) { return this.send<void>('DELETE', '/me/routes/' + id); }
   adminPlaces() { return this.get<Place[]>('/admin/places'); }
   adminReports() { return this.get<BarrierReport[]>('/admin/reports'); }

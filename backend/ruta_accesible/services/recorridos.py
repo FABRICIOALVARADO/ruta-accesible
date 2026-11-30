@@ -1,5 +1,6 @@
 from ..interfaces.recorridos import RepositorioRecorridos
-from ..schemas.recorridos import DatosRecorrido, Recorrido
+from ..schemas.recorridos import DatosRecorrido
+from ..models.recorridos import Recorrido
 
 
 class RecorridoNoDisponible(Exception):

@@ -23,6 +23,7 @@ export class Planner {
   readonly result=signal<RouteResult|null>(null);
   readonly google=signal('');
   readonly saving=signal(false);
+  readonly editing=signal<number|null>(null);
   readonly computing=signal(false);
   readonly busy=signal(false);
   readonly error=signal('');
@@ -107,6 +108,7 @@ export class Planner {
   showForm() {
     const values=this.valid();
     if (!values || !this.session.requireLogin()) return;
+    this.editing.set(null);
     this.saveForm.reset({name:values.destination.slice(0,120)});
     this.saving.set(true);
   }
@@ -115,16 +117,30 @@ export class Planner {
     const values=this.valid(), name=this.saveForm.controls.name.value.trim();
     if (!values || this.saveForm.invalid || name.length<2) return;
     await this.perform(async ()=>{
-      await this.api.saveTrip({...values,name});
+      const id=this.editing();
+      if (id === null) await this.api.saveTrip({...values,name});
+      else await this.api.updateTrip(id,{...values,name});
       this.saving.set(false);
-      this.notice.show('Recorrido guardado.');
+      this.editing.set(null);
+      this.notice.show(id === null ? 'Recorrido guardado.' : 'Recorrido actualizado.');
     });
   }
 
   load(item:SavedTrip) {
+    this.cancelEdit();
     this.form.setValue({origin:item.origin,destination:item.destination,mode_id:item.mode_id});
     void this.plan();
   }
+
+  edit(item:SavedTrip) {
+    this.load(item);
+    this.editing.set(item.id);
+    this.saveForm.reset({name:item.name});
+    this.saving.set(true);
+    document.getElementById('origin')?.focus();
+  }
+
+  cancelEdit() { this.saving.set(false); this.editing.set(null); }
 
   remove(id:number) { return this.perform(()=>this.api.removeTrip(id)); }
 

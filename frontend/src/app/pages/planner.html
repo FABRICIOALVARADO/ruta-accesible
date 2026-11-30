@@ -14,7 +14,11 @@
         <div class="d-flex flex-wrap gap-2"><button type="submit" class="btn btn-brand" [disabled]="computing()">{{computing() ? 'Calculando…' : 'Calcular recorrido'}}</button><button type="button" class="btn btn-soft" [disabled]="session.loading()" (click)="showForm()">Guardar recorrido</button></div>
       </form>
       @if (saving()) {
-        <form [formGroup]="saveForm" (ngSubmit)="save()" class="vstack gap-2 mt-3"><label for="trip-name" class="form-label mb-0">Nombre del recorrido</label><input id="trip-name" class="form-control" maxlength="120" formControlName="name"><button class="btn btn-brand align-self-start" type="submit" [disabled]="saveForm.invalid || busy()">Confirmar guardado</button></form>
+        <form [formGroup]="saveForm" (ngSubmit)="save()" class="vstack gap-2 mt-3">
+          @if (editing() !== null) {<p role="status" class="mb-0">Editando recorrido: ajusta el origen, destino, transporte y nombre.</p>}
+          <label for="trip-name" class="form-label mb-0">Nombre del recorrido</label><input id="trip-name" class="form-control" maxlength="120" formControlName="name">
+          <div class="d-flex gap-2"><button class="btn btn-brand" type="submit" [disabled]="saveForm.invalid || busy()">{{editing() !== null ? 'Actualizar recorrido' : 'Confirmar guardado'}}</button><button class="btn btn-outline-secondary" type="button" [disabled]="busy()" (click)="cancelEdit()">Cancelar</button></div>
+        </form>
       }
       <div aria-live="polite">
         @if (result(); as trip) {
@@ -36,7 +40,7 @@
         <article class="record d-flex flex-wrap justify-content-between gap-2">
           <div><strong>{{item.name}}</strong><p class="muted small mb-0">{{item.origin}} → {{item.destination}} · {{mode(item.mode_id)}}</p>
             @if(item.mode_id==='walking'){<a class="small fw-semibold" routerLink="/mapa" [queryParams]="{origen:item.origin,destino:item.destination}">Comparar en el mapa →</a>}</div>
-          <div class="d-flex gap-2"><button type="button" class="btn btn-soft btn-sm" (click)="load(item)">Cargar</button><button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="busy()" (click)="remove(item.id)">Quitar</button></div>
+          <div class="d-flex gap-2"><button type="button" class="btn btn-soft btn-sm" [disabled]="busy()" (click)="load(item)">Cargar</button><button type="button" class="btn btn-soft btn-sm" [disabled]="busy()" (click)="edit(item)">Editar</button><button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="busy()" (click)="remove(item.id)">Quitar</button></div>
         </article>
       } @empty {<p class="muted mb-0">Guarda un recorrido para consultarlo después.</p>}
     } @else {<a routerLink="/cuenta" [queryParams]="{volver:'/rutas'}">Inicia sesión para guardar recorridos.</a>}

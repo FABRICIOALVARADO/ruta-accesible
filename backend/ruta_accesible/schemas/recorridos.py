@@ -14,8 +14,3 @@ class DatosRecorrido(Input):
         if self.origin.casefold() == self.destination.casefold():
             raise ValueError("El origen y el destino deben ser diferentes.")
         return self
-
-
-class Recorrido(DatosRecorrido):
-    id: int
-    created_at: str

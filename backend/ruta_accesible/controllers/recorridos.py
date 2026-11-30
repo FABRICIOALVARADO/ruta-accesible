@@ -3,7 +3,8 @@ from fastapi import APIRouter, Depends
 
 from ..dependencies import Database, Member
 from ..repositories.recorridos import RecorridosSQL
-from ..schemas.recorridos import DatosRecorrido, Recorrido
+from ..schemas.recorridos import DatosRecorrido
+from ..models.recorridos import Recorrido
 from ..services.recorridos import ServicioRecorridos
 
 router = APIRouter(prefix="/me/routes", tags=["Mis recorridos"])

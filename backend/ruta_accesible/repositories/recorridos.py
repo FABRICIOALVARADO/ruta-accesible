@@ -1,4 +1,5 @@
-from ..schemas.recorridos import DatosRecorrido, Recorrido
+from ..schemas.recorridos import DatosRecorrido
+from ..models.recorridos import Recorrido
 from .conexion import Conexion, insertar_id
 
 CONSULTA = "SELECT id, name, origin, destination, mode_id, created_at FROM saved_routes WHERE user_id=?"

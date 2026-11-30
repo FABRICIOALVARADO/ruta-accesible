@@ -1,6 +1,7 @@
 from typing import Protocol
 
-from ..schemas.recorridos import DatosRecorrido, Recorrido
+from ..schemas.recorridos import DatosRecorrido
+from ..models.recorridos import Recorrido
 
 
 class RepositorioRecorridos(Protocol):

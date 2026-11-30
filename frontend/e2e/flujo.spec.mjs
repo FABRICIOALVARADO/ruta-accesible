@@ -35,6 +35,14 @@ test('un vecino guarda lugares y recorridos y un administrador atiende el report
   await page.getByLabel('Nombre del recorrido').fill('Visita al centro');
   await page.getByRole('button',{name:'Confirmar guardado'}).click();
   await expect(page.getByText('Visita al centro',{exact:true})).toBeVisible();
+  const trip = page.getByRole('article').filter({hasText:'Visita al centro'});
+  await trip.getByRole('button',{name:'Editar',exact:true}).click();
+  await page.getByLabel('Nombre del recorrido').fill('Visita actualizada');
+  await page.getByLabel('Origen',{exact:true}).fill('Plaza Huamanmarca');
+  await page.getByRole('button',{name:'Actualizar recorrido',exact:true}).click();
+  await expect(page.getByRole('article').filter({hasText:'Visita actualizada'})).toContainText('Plaza Huamanmarca');
+  await page.reload();
+  await expect(page.getByText('Visita actualizada',{exact:true})).toBeVisible();
 
   await page.getByRole('navigation').getByRole('link',{name:'Comunidad'}).click();
   await page.getByLabel('Lugar del directorio').selectOption({label:'Plaza Constitución'});
