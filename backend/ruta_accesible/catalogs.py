@@ -47,3 +47,38 @@ DEMO_PLACES = [
      "Establecimiento ficticio para demostrar reseñas y criterios de accesibilidad.",
      -12.0661, -75.2070, "cafe", ("ramp", "bathroom")),
 ]
+
+# Referencias públicas documentadas en docs/lugares.md. La ubicación es orientativa;
+# ninguna ficha nueva acredita rampas, baños adaptados ni una entrada accesible.
+PUBLIC_PLACES = [
+    ("Catedral de Huancayo", "culture", "huancayo", "Lado este de la Plaza Constitución",
+     "Templo de la Santísima Trinidad y patrimonio religioso del centro de Huancayo. "
+     "Puedes combinar la visita con la Plaza Constitución. Ubicación de referencia; "
+     "entrada y condiciones de accesibilidad pendientes de verificación en campo.",
+     -12.067500, -75.209722, "culture"),
+    ("Capilla de La Merced", "culture", "huancayo", "Calle Real, dos cuadras al norte de la Plaza Constitución",
+     "Capilla histórica del centro de Huancayo, vinculada al Congreso Constituyente de 1839. "
+     "Ubicación de referencia; consulta el ingreso y las condiciones de acceso antes de tu visita. "
+     "No se han verificado facilidades de accesibilidad.",
+     -12.066283, -75.211810, "culture"),
+    ("Torre Torre", "park", "huancayo", "Sector Torre Torre, al este de Huancayo",
+     "Formaciones de arcilla modeladas por la erosión, con paisaje natural y senderos de caminata. "
+     "El marcador es una referencia del área, no una entrada accesible. "
+     "Pendientes, superficie y continuidad del paso requieren evaluación en campo.",
+     -12.060000, -75.181667, "hill"),
+    ("Feria Dominical de Huancayo", "shop", "huancayo", "Av. Huancavelica, tramo de la feria dominical",
+     "Feria tradicional con artesanía, textiles y productos regionales en la avenida Huancavelica. "
+     "El marcador representa un punto de referencia de una feria que abarca varias cuadras. "
+     "Confirma los cruces, el espacio de paso y la distribución de puestos al visitarla.",
+     -12.070881, -75.214360, "shop"),
+    ("Mercado Modelo de Huancayo", "shop", "huancayo", "Av. Ferrocarril 530, entre Jr. Huánuco y Jr. Cajamarca",
+     "Mercado de abastos con secciones de alimentos, ropa y textiles, gestionado por su asociación de comerciantes. "
+     "La ubicación es orientativa. Consulta qué ingreso y nivel permiten realizar tu compra; "
+     "las facilidades de accesibilidad todavía no están verificadas.",
+     -12.071938, -75.205414, "shop"),
+    ("Universidad Nacional del Centro del Perú", "service", "tambo", "Av. Mariscal Castilla 3909, El Tambo",
+     "Campus universitario de la UNCP en El Tambo, referencia para desplazamientos de estudio y trámites. "
+     "Confirma la oficina, puerta autorizada y condiciones de ingreso antes de acudir. "
+     "El marcador es orientativo y no acredita un acceso adaptado.",
+     -12.033046, -75.237332, "culture"),
+]

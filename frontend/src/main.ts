@@ -8,6 +8,8 @@ bootstrapApplication(App, {providers: [
   provideRouter([
     {path:'', pathMatch:'full', title:'Ruta Accesible · Huancayo', loadComponent:() => import('./app/pages/home').then(m=>m.Home)},
     {path:'explorar', title:'Explorar · Ruta Accesible', loadComponent:() => import('./app/pages/explore').then(m=>m.Explore)},
+    {path:'descubrir', title:'Descubre la ciudad · Ruta Accesible', loadComponent:() => import('./app/pages/discover').then(m=>m.Discover)},
+    {path:'distritos/:district', title:'Lugares por distrito · Ruta Accesible', loadComponent:() => import('./app/pages/discover').then(m=>m.Discover)},
     {path:'lugares/:id', title:'Ficha del lugar', loadComponent:() => import('./app/pages/detail').then(m=>m.PlaceDetail)},
     {path:'rutas', title:'Planificar · Ruta Accesible', loadComponent:() => import('./app/pages/planner').then(m=>m.Planner)},
     {path:'mapa', title:'Mapa de movilidad · Ruta Accesible', loadComponent:() => import('./app/pages/navigator').then(m=>m.NavigatorPage)},

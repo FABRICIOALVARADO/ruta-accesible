@@ -2,13 +2,14 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime } from 'rxjs';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api, errorText } from '../core/api';
 import { distance } from '../core/format';
 import type { Config, Place, Point } from '../core/models';
 import { PlaceCard } from '../shared/place-card';
 import { MapCard } from '../shared/map-card';
 
-@Component({imports:[ReactiveFormsModule,PlaceCard,MapCard],templateUrl:'./explore.html'})
+@Component({imports:[ReactiveFormsModule,RouterLink,PlaceCard,MapCard],templateUrl:'./explore.html'})
 export class Explore {
   private api=inject(Api);
   private destroy=inject(DestroyRef);
@@ -28,7 +29,12 @@ export class Explore {
   constructor() {
     this.filters.valueChanges.pipe(debounceTime(200),takeUntilDestroyed(this.destroy)).subscribe(() => this.search());
     this.api.config().then(config=>this.config.set(config)).catch(error=>this.error.set(errorText(error)));
-    void this.search();
+    inject(ActivatedRoute).queryParamMap.pipe(takeUntilDestroyed(this.destroy)).subscribe(params=>{
+      this.filters.reset({q:(params.get('q') ?? '').slice(0,120),category:params.get('category') ?? '',district:params.get('district') ?? '',verified:params.get('verified')==='true'}, {emitEvent:false});
+      this.tags.set(new Set());
+      this.position.set(null);
+      void this.search();
+    });
   }
 
   async search() {

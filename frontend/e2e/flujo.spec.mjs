@@ -5,7 +5,7 @@ test('un vecino guarda lugares y recorridos y un administrador atiende el report
   await expect(page.getByRole('heading',{name:/a tu ritmo/})).toBeVisible();
   await page.getByRole('navigation').getByRole('link',{name:'Explorar'}).click();
   await page.getByLabel('Buscar lugar').fill('constitucion');
-  const results = page.locator('ra-place-card');
+  const results = page.locator('ra-place-card').filter({has:page.getByRole('heading',{name:'Plaza Constitución',exact:true})});
   await expect(results).toHaveCount(1);
   await results.getByRole('link',{name:/Ver ficha/}).click();
   await expect(page.getByRole('heading',{name:'Plaza Constitución',exact:true})).toBeVisible();
@@ -95,7 +95,7 @@ test('el menú móvil permite abrir y filtrar el directorio', async ({ page }) =
   await page.getByRole('navigation').getByRole('link',{name:'Explorar'}).click();
   await expect(page.getByRole('heading',{name:'Explorar Huancayo'})).toBeVisible();
   await page.getByLabel('Distrito').selectOption('tambo');
-  await expect(page.locator('ra-place-card')).toHaveCount(1);
+  await expect(page.locator('ra-place-card')).toHaveCount(2);
   await expect(page.getByRole('heading',{name:'Parque de los Sombreros'})).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

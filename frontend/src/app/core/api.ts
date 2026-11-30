@@ -29,6 +29,7 @@ export class Api {
 
   detail(id: number) { return this.get<Detail>('/places/' + id); }
   me() { return this.get<{user: User | null}>('/auth/me'); }
+  health() { return this.get<{status:string; backend:string; database:string; base?:string}>('/health'); }
 
   authenticate(values: {name: string; email: string; password: string}, register: boolean) {
     const {email, password} = values;

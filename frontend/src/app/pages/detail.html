@@ -45,7 +45,7 @@
           <a class="btn btn-outline-secondary" [href]="google(data.place)" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
         </div>
       </div></section>
-      <section class="col-lg-5"><div class="surface p-4">
+      <section class="col-lg-5"><div class="mb-4"><ra-map-card [config]="config()" [places]="[data.place]" [title]="'Ubicación de '+data.place.name" /></div><div class="surface p-4">
         <h2 class="h4">Reseñas @if (data.place.rating !== null) {<span class="tag">★ {{data.place.rating}} / 5</span>}</h2>
         @if (session.user()) {
           <form [formGroup]="form" (ngSubmit)="save(data.place.id)" class="vstack gap-2 mb-3">

@@ -1,0 +1,40 @@
+<div class="container-xl page">
+  @if (district()) {<a routerLink="/descubrir" class="fw-semibold">Todos los distritos</a>}
+  <header class="page-title mt-3">
+    <div class="kicker">LUGARES Y VIDA LOCAL</div><h1>{{title()}}</h1>
+    <p>Encuentra plazas, parques, espacios culturales y servicios. Cada ficha reúne ubicación, acceso y experiencias de la comunidad.</p>
+  </header>
+  @if (error()) {<p class="alert alert-danger" role="alert">{{error()}}</p>}
+  @else if (loading()) {<p role="status">Cargando lugares…</p>}
+  @else {
+    @if (!district()) {
+      <section aria-label="Explorar por distrito" class="row g-3 mb-4">
+        @for (item of config()?.catalogs?.districts ?? [];track item.id) {
+          <div class="col-md-4"><a class="surface p-4 d-block h-100 text-decoration-none" [routerLink]="['/distritos',item.id]">
+            <span class="kicker">DISTRITO</span><h2 class="h3 mt-2">{{item.name}}</h2>
+            <p class="muted mb-0">{{count(item.id)}} lugares en el directorio</p>
+          </a></div>
+        }
+      </section>
+    }
+    <section class="surface p-4 mb-4" aria-label="Tipos de lugares">
+      <h2 class="h4">¿Qué quieres conocer?</h2>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        @for (item of config()?.catalogs?.categories ?? [];track item.id) {
+          @if (categoryCount(item.id)>0) {
+            <a class="btn btn-soft" routerLink="/explorar" [queryParams]="{district:district() || null,category:item.id}">{{item.name}} <span class="ms-1">({{categoryCount(item.id)}})</span></a>
+          }
+        }
+      </div>
+    </section>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <h2 class="h3 mb-0">Lugares para tu próxima visita</h2>
+      <a class="btn btn-outline-secondary" routerLink="/explorar" [queryParams]="{district:district() || null}">Filtrar por facilidades</a>
+    </div>
+    <p class="muted">Las facilidades sin confirmar requieren revisión. Consulta la ficha y los avisos antes de desplazarte.</p>
+    <section class="row g-3" aria-label="Lugares del directorio">
+      @for (place of selected();track place.id) {<div class="col-sm-6 col-lg-4"><ra-place-card [place]="place" /></div>}
+      @empty {<p>Aún no hay lugares publicados en este distrito.</p>}
+    </section>
+  }
+</div>

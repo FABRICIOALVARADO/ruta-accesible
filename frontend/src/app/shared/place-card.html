@@ -18,6 +18,7 @@
       @for (id of place().facilities; track id) {<span class="tag">{{names[id]}}</span>}
       @if (place().is_demo) {<span class="tag tag-warn">Datos de ejemplo</span>}
       @else if (place().verified_at) {<span class="tag tag-green">Verificado</span>}
+      @else {<span class="tag">Acceso por verificar</span>}
     </div>
     <a class="btn btn-soft btn-sm" [routerLink]="['/lugares',place().id]">Ver ficha →</a>
   </div>

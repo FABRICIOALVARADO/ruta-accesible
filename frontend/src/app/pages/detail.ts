@@ -5,10 +5,11 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api, errorText } from '../core/api';
 import { dateLabel, facilities, mapsLink } from '../core/format';
 import { MobilityApi, crossingLabels, toiletLabels, type Inspection } from '../core/mobility';
-import type { Detail, Place } from '../core/models';
+import type { Config, Detail, Place } from '../core/models';
 import { Notice, Session } from '../core/session';
+import { MapCard } from '../shared/map-card';
 
-@Component({imports:[ReactiveFormsModule,RouterLink],templateUrl:'./detail.html'})
+@Component({imports:[ReactiveFormsModule,RouterLink,MapCard],templateUrl:'./detail.html'})
 export class PlaceDetail {
   private api=inject(Api);
   private mobility=inject(MobilityApi);
@@ -16,6 +17,7 @@ export class PlaceDetail {
   private notice=inject(Notice);
   readonly session=inject(Session);
   readonly info=signal<Detail | null>(null);
+  readonly config=signal<Config|null>(null);
   readonly entrance=signal<Inspection|null>(null);
   readonly crossings=crossingLabels;
   readonly toilets=toiletLabels;
@@ -31,6 +33,7 @@ export class PlaceDetail {
   private revision=0;
 
   constructor() {
+    this.api.config().then(config=>this.config.set(config)).catch(()=>{});
     this.router.paramMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(params => {
       this.info.set(null);
       this.entrance.set(null);

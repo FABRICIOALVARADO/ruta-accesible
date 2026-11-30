@@ -110,7 +110,7 @@ jobs:
           New-Item -ItemType Directory -Path paquete/frontend/dist,paquete/data,paquete/paquetes-windows -Force | Out-Null
           Copy-Item backend,scripts,database -Destination paquete -Recurse
           Copy-Item frontend/dist/ruta-accesible -Destination paquete/frontend/dist -Recurse
-          Copy-Item iniciar.cmd,README.md,.env.example,.gitignore,package.json -Destination paquete
+          Copy-Item iniciar.cmd,verificar-bd.cmd,README.md,.env.example,.gitignore,package.json -Destination paquete
           python -m pip download --only-binary=:all: --dest paquete/paquetes-windows -r backend/requirements.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Verificar que el paquete levanta el servidor local
@@ -133,8 +133,8 @@ jobs:
             if (-not $rutaReady) { throw 'La API no inició' }
             $rutaHome = Invoke-WebRequest 'http://127.0.0.1:3001/' -TimeoutSec 5
             $rutaPlaces = Invoke-RestMethod 'http://127.0.0.1:3001/api/places' -TimeoutSec 5
-            if ($rutaHome.Content -notmatch '<ra-root' -or $rutaPlaces.Count -ne 9) { throw 'Angular o SQLite no cargaron' }
-            Write-Output 'La portada compilada y las nueve fichas están disponibles en Windows.'
+            if ($rutaHome.Content -notmatch '<ra-root' -or $rutaPlaces.Count -lt 15) { throw 'Angular o el catálogo no cargaron' }
+            Write-Output 'La portada compilada y el catálogo ampliado están disponibles en Windows.'
           } finally {
             if (-not $rutaServer.HasExited) { Stop-Process -Id $rutaServer.Id }
             $rutaServer.WaitForExit()

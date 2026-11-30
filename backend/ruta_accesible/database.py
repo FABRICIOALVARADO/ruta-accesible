@@ -6,7 +6,7 @@ from pathlib import Path
 from dataclasses import replace
 from tempfile import TemporaryDirectory
 
-from .catalogs import CATALOGS, DEMO_PLACES
+from .catalogs import CATALOGS, DEMO_PLACES, PUBLIC_PLACES
 from .config import Settings
 from .pilot_data import seed_pilot
 from .security import hash_password
@@ -48,6 +48,24 @@ def assign_facilities(db: Conexion, place_id: int, facilities) -> None:
         "INSERT INTO place_facilities(place_id, facility_id) VALUES (?, ?)",
         ((place_id, facility) for facility in facilities),
     )
+
+
+def seed_public_places(db: Conexion) -> None:
+    """Amplía una instalación una sola vez, sin sobrescribir sus fichas existentes."""
+    version = "public-places-2026-11"
+    if db.execute("SELECT 1 AS existe FROM metadata WHERE [key]=?", (version,)).fetchone():
+        return
+    existentes = {
+        (fold(fila["name"].strip()), fila["district_id"])
+        for fila in db.execute("SELECT name, district_id FROM places")
+    }
+    columnas = ("name", "category_id", "district_id", "address", "description", "lat", "lng", "image")
+    for values in PUBLIC_PLACES:
+        clave = (fold(values[0]), values[2])
+        if clave not in existentes:
+            insertar_id(db, "places", dict(zip(columnas, values)) | {"is_demo": False})
+            existentes.add(clave)
+    db.execute("INSERT INTO metadata ([key], value) VALUES (?, ?)", (version, "applied"))
 
 
 def import_legacy(db: sqlite3.Connection, source: Path) -> None:
@@ -149,5 +167,6 @@ def cargar_datos(db: Conexion, settings: Settings) -> None:
             seed_places(db)
             fuente = "demo"
         db.execute("INSERT INTO metadata ([key], value) VALUES ('initialized', ?)", (fuente,))
+    seed_public_places(db)
     seed_pilot(db)
     administrador_inicial(db, settings)
