@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def read_env() -> dict[str, str]:
-    """Lee la configuraci�n local. Las variables del sistema tienen prioridad."""
+    """Lee la configuración local. Las variables del sistema tienen prioridad."""
     values: dict[str, str] = {}
     file = ROOT / ".env"
     if file.is_file():
@@ -23,7 +23,7 @@ def read_env() -> dict[str, str]:
 
 
 def parse_odbc(connection: str) -> dict[str, str]:
-    """Lee atributos ODBC, incluidas contrase�as con ; o llaves escapadas."""
+    """Lee atributos ODBC, incluidas contraseñas con ; o llaves escapadas."""
     attributes: dict[str, str] = {}
     position = 0
     while position < len(connection):
@@ -33,10 +33,10 @@ def parse_odbc(connection: str) -> dict[str, str]:
             break
         equal = connection.find("=", position)
         if equal < 0 or ";" in connection[position:equal]:
-            raise ValueError("SQLSERVER_CONNECTION_STRING contiene un atributo ODBC inv�lido.")
+            raise ValueError("SQLSERVER_CONNECTION_STRING contiene un atributo ODBC inválido.")
         key = connection[position:equal].strip().upper()
         if not key or any(character in key for character in "{}"):
-            raise ValueError("SQLSERVER_CONNECTION_STRING contiene un atributo ODBC inv�lido.")
+            raise ValueError("SQLSERVER_CONNECTION_STRING contiene un atributo ODBC inválido.")
         key = "DATABASE" if key == "INITIAL CATALOG" else key
         position = equal + 1
         while position < len(connection) and connection[position].isspace():
@@ -60,7 +60,7 @@ def parse_odbc(connection: str) -> dict[str, str]:
             while position < len(connection) and connection[position].isspace():
                 position += 1
             if position < len(connection) and connection[position] != ";":
-                raise ValueError("SQLSERVER_CONNECTION_STRING contiene texto despu�s de una llave.")
+                raise ValueError("SQLSERVER_CONNECTION_STRING contiene texto después de una llave.")
             parsed = "".join(value)
         else:
             end = connection.find(";", position)

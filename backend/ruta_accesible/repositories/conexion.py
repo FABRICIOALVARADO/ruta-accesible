@@ -46,7 +46,7 @@ class SQLServer:
             cursor.execute(consulta, tuple(valores))
             return Resultado(cursor)
         except self.driver.IntegrityError as error:
-            raise ConflictoIntegridad("Los datos incumplen una restricci�n.") from error
+            raise ConflictoIntegridad("Los datos incumplen una restricción.") from error
         finally:
             cursor.close()
 
@@ -84,7 +84,7 @@ def cadena_sql(settings: Settings, base: str | None = None) -> str:
         return "{" + cadena.replace("}", "}}") + "}"
     if settings.conexion_sql:
         datos = parse_odbc(settings.conexion_sql)
-        # Sustituye el atributo completo: nunca a�ade otro DATABASE ambiguo.
+        # Sustituye el atributo completo: nunca añade otro DATABASE ambiguo.
         datos["DATABASE"] = base or settings.base_sql
         return ";".join(key + "=" + valor(value) for key, value in datos.items())
     datos = [
@@ -118,21 +118,21 @@ def insertar_id(db: Conexion, tabla: str, campos: dict[str, Any]) -> int:
 
 
 def bloquear_escritura(db: Conexion, recurso: str) -> None:
-    """Serializa las decisiones que dependen del estado le�do dentro de la transacci�n."""
+    """Serializa las decisiones que dependen del estado leído dentro de la transacción."""
     if isinstance(db, SQLServer):
         db.execute("""
             IF @@TRANCOUNT = 0 BEGIN TRANSACTION;
             DECLARE @estado int;
             EXEC @estado = sys.sp_getapplock @Resource=?, @LockMode='Exclusive',
                 @LockOwner='Transaction', @LockTimeout=10000;
-            IF @estado < 0 THROW 50001, 'No se pudo reservar la operaci�n.', 1;
+            IF @estado < 0 THROW 50001, 'No se pudo reservar la operación.', 1;
         """, (recurso,))
     elif not db.in_transaction:
         db.execute("BEGIN IMMEDIATE")
 
 
 def guardar_unico(db: Conexion, tabla: str, clave: dict, datos: dict) -> None:
-    """Inserta o actualiza una clave dentro de la transacci�n del llamador."""
+    """Inserta o actualiza una clave dentro de la transacción del llamador."""
     bloquear_escritura(db, f"{tabla}:" + ":".join(str(v) for v in clave.values()))
     condicion = " AND ".join(f"[{c}]=?" for c in clave)
     if db.execute(f"SELECT 1 AS existe FROM {tabla} WHERE {condicion}", tuple(clave.values())).fetchone():
