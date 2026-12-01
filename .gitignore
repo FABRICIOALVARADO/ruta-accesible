@@ -1,0 +1,16 @@
+.env
+.venv/
+**/__pycache__/
+*.py[cod]
+node_modules/
+.angular/
+frontend/dist/
+frontend/out-tsc/
+frontend/playwright-report/
+frontend/test-results/
+paquetes-windows/
+data/*
+!data/.gitkeep
+*.db
+*.db-shm
+*.db-wal

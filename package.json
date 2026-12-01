@@ -1,0 +1,10 @@
+{
+  "name": "ruta-accesible",
+  "version": "3.0.0",
+  "private": true,
+  "scripts": {
+    "start": "python -m scripts.iniciar",
+    "build": "npm --prefix frontend run build",
+    "test": "python -m unittest discover -s backend/tests -v"
+  }
+}
